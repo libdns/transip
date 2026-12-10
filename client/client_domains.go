@@ -4,7 +4,7 @@ import (
 	"context"
 	"net/http"
 
-	"github.com/pbergman/provider"
+	"github.com/pbergman/libdns-provider"
 )
 
 type Domain struct {

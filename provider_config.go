@@ -85,3 +85,15 @@ func (p *Provider) StorageKey() string {
 
 	return hex.EncodeToString(hasher.Sum(nil))
 }
+
+func (c *Provider) GetMaxAttempts() int {
+	return c.MaxAttempts
+}
+
+func (c *Provider) GetRetryCodes() []int {
+	return c.RetryCodes
+}
+
+func (c *Provider) GetUserAgent() string {
+	return c.UserAgent
+}

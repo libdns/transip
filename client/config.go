@@ -7,7 +7,7 @@ import (
 	fallback "math/rand/v2"
 	"net/url"
 
-	"github.com/pbergman/provider"
+	"github.com/pbergman/http-client-utils"
 )
 
 type ExpirationTime string
@@ -24,11 +24,6 @@ const (
 	ExpirationTime4Week  ExpirationTime = "4 weeks"
 )
 
-const (
-	DebugLevelNormal DebugLevel = iota
-	DebugLevelDebug
-)
-
 type Config interface {
 	Login() string
 	ReadOnly() bool
@@ -36,7 +31,10 @@ type Config interface {
 	StorageKey() string
 	GetBaseUri() *url.URL
 	GetPrivateKey() (*rsa.PrivateKey, error)
-	provider.DebugConfig
+	GetMaxAttempts() int
+	GetRetryCodes() []int
+	GetUserAgent() string
+	clientutils.DebugConfig
 }
 
 type ConfigLabel interface {

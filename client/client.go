@@ -12,7 +12,8 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/pbergman/provider"
+	"github.com/pbergman/http-client-utils"
+	"github.com/pbergman/libdns-provider"
 )
 
 type ControleMode uint8
@@ -71,19 +72,30 @@ func NewClient(config Config, storage Storage, mode ControleMode) ApiClient {
 		buf:     NewBufPool(),
 	}
 
-	var transporter http.RoundTripper = &transport{
-		RoundTripper: http.DefaultTransport,
-		refresh:      object.Authorize,
-		config:       config,
-		storage:      storage,
+	var transporter = http.DefaultTransport
+
+	if v, ok := config.(clientutils.DebugConfig); ok {
+		transporter = clientutils.NewDebugTransport(transporter, v)
 	}
 
-	if v, ok := config.(provider.DebugConfig); ok {
-		transporter = &provider.DebugTransport{
-			RoundTripper: transporter,
-			Config:       v,
-		}
-	}
+	transporter = clientutils.NewTransportHandler(
+		transporter,
+		clientutils.BaseURIModifier(config.GetBaseUri()),
+		clientutils.UserAgentModifier[client](config.GetUserAgent()),
+		clientutils.JSONHeadersModifier(),
+		AuthRequestModifier(storage, config, object.Authorize),
+	)
+
+	transporter = clientutils.NewRetryTransport(
+		transporter,
+		config,
+		clientutils.NewDebugLogger(
+			config,
+			clientutils.OutputVerbose,
+		),
+		RateLimitResetParser,
+		AuthRetryVoter(storage, config),
+	)
 
 	object.client = &http.Client{
 		Transport: transporter,

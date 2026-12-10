@@ -19,7 +19,7 @@ import (
 	"os"
 	"text/tabwriter"
 
-	"github.com/pbergman/provider"
+	"github.com/pbergman/libdns-provider"
 	"github.com/libdns/transip"
 )
 

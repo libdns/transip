@@ -35,24 +35,36 @@ func (s *storageFile) Set(key string, token Token) error {
 
 	s.items[key] = token
 
+	var (
+		path = filepath.Join(s.root, key)
+	)
+
+	if token == nil {
+
+		delete(s.items, key)
+
+		if err := os.Remove(path); err != nil && !errors.Is(err, os.ErrNotExist) {
+			return err
+		}
+
+		return nil
+	}
+
 	file, err := os.OpenFile(filepath.Join(s.root, key), os.O_RDWR|os.O_CREATE|os.O_TRUNC, 0600)
 
 	if err != nil {
 		return err
 	}
 
+	defer file.Close()
+
 	if err := gob.NewEncoder(file).Encode(token); err != nil {
-
-		defer func() {
-			_ = os.Remove(file.Name())
-		}()
-
+		_ = file.Close()
+		_ = os.Remove(file.Name())
 		return err
 	}
 
-	defer file.Close()
-
-	return nil
+	return file.Close()
 }
 
 func (s *storageFile) Get(key string) (Token, error) {

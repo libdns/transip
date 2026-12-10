@@ -3,10 +3,10 @@ package transip
 import (
 	"io"
 
-	"github.com/pbergman/provider"
+	"github.com/pbergman/http-client-utils"
 )
 
-func (p *Provider) DebugOutputLevel() provider.OutputLevel {
+func (p *Provider) DebugOutputLevel() clientutils.OutputLevel {
 	return p.DebugLevel
 }
 
@@ -14,7 +14,7 @@ func (p *Provider) DebugOutput() io.Writer {
 	return p.DebugOut
 }
 
-func (p *Provider) SetDebug(level provider.OutputLevel, writer io.Writer) {
+func (p *Provider) SetDebug(level clientutils.OutputLevel, writer io.Writer) {
 	p.DebugLevel = level
 	p.DebugOut = writer
 }

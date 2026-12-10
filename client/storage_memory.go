@@ -16,6 +16,12 @@ type storageMemory struct {
 func (s *storageMemory) Set(key string, token Token) error {
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
+
+	if token == nil {
+		delete(s.items, key)
+		return nil
+	}
+
 	s.items[key] = token
 	return nil
 }
