@@ -47,7 +47,7 @@ func AuthRequestModifier(storage Storage, config Config, refresh TokenFetcher) c
 
 	return func(request *http.Request) error {
 
-		if false == ContextValue(request.Context(), "authorize", true) {
+		if shouldSkipAuth(request.Context()) {
 			return nil
 		}
 

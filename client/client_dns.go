@@ -63,7 +63,7 @@ func (c *client) SetDNSList(ctx context.Context, domain string, change provider.
 			data.Entries = append(data.Entries, MarshallDNSRecords(record, domain))
 		}
 
-		var buffer = c.buf.Get().(*buf)
+		var buffer = c.buf.Get()
 
 		defer buffer.Close()
 

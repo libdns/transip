@@ -10,7 +10,6 @@ import (
 	"net/url"
 	"regexp"
 	"strings"
-	"sync"
 
 	"github.com/pbergman/http-client-utils"
 	"github.com/pbergman/libdns-provider"
@@ -69,7 +68,7 @@ func NewClient(config Config, storage Storage, mode ControleMode) ApiClient {
 
 	var object = &client{
 		control: mode,
-		buf:     NewBufPool(),
+		buf:     clientutils.NewBufferPool(),
 	}
 
 	var transporter = http.DefaultTransport
@@ -86,16 +85,17 @@ func NewClient(config Config, storage Storage, mode ControleMode) ApiClient {
 		AuthRequestModifier(storage, config, object.Authorize),
 	)
 
-	transporter = clientutils.NewRetryTransport(
-		transporter,
-		config,
-		clientutils.NewDebugLogger(
+	if config.GetMaxAttempts() > 1 && len(config.GetRetryCodes()) > 0 {
+		transporter = clientutils.NewRetryTransport(
+			transporter,
 			config,
-			clientutils.OutputVerbose,
-		),
-		RateLimitResetParser,
-		AuthRetryVoter(storage, config),
-	)
+			clientutils.NewDebugLogger(config, clientutils.OutputVerbose),
+			RateLimitResetParser,
+			AuthRetryVoter(storage, config),
+		)
+	}
+
+	clientutils.SetBufferPool(transporter, object.buf)
 
 	object.client = &http.Client{
 		Transport: transporter,
@@ -104,18 +104,9 @@ func NewClient(config Config, storage Storage, mode ControleMode) ApiClient {
 	return object
 }
 
-func ContextValue[T any](ctx context.Context, name string, defaultOnNil T) T {
-
-	if nil == ctx.Value(name) {
-		return defaultOnNil
-	}
-
-	return ctx.Value(name).(T)
-}
-
 type client struct {
 	client  *http.Client
-	buf     *sync.Pool
+	buf     *clientutils.BufferPool
 	control ControleMode
 }
 

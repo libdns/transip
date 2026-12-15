@@ -24,7 +24,7 @@ func (c *client) mutate(ctx context.Context, domain string, change provider.Chan
 		method = http.MethodPatch
 	}
 
-	var buf = c.buf.Get().(*buf)
+	var buf = c.buf.Get()
 
 	defer buf.Close()
 

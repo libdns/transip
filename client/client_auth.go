@@ -72,7 +72,7 @@ func (c *client) makeAuthorizeRequest(ctx context.Context, config Config) (*http
 		return nil, err
 	}
 
-	request, err := http.NewRequestWithContext(context.WithValue(ctx, "authorize", false), http.MethodPost, "auth", body)
+	request, err := http.NewRequestWithContext(withSkipAuth(ctx), http.MethodPost, "auth", body)
 
 	if err != nil {
 		return nil, err
