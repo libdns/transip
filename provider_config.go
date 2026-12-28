@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"net/url"
 	"os"
+	"regexp"
 	"strconv"
 	"strings"
 
@@ -37,28 +38,42 @@ func (p *Provider) GetBaseUri() *url.URL {
 	return (*url.URL)(p.BaseUri)
 }
 
+// base64Line matches a single line of base64, a line in a PEM file has 64
+// characters. Shorter values are ignored because those could also be a path.
+var base64Line = regexp.MustCompile(`^[A-Za-z0-9+/=]{40,}$`)
+
+// maybePrivateKey reports if a value that was used as a path could be (a part
+// of) a private key and should not be exposed.
+func maybePrivateKey(value string) bool {
+	return len(value) > 255 || strings.ContainsAny(value, "\r\n") || base64Line.MatchString(value)
+}
+
 func (p *Provider) GetPrivateKey() (*rsa.PrivateKey, error) {
 	var block *pem.Block
+	var value = strings.TrimSpace(p.PrivateKey)
 
-	if false == strings.Contains(p.PrivateKey, "-----BEGIN") {
-		out, err := os.ReadFile(p.PrivateKey)
+	if false == strings.Contains(value, "-----BEGIN") {
+		out, err := os.ReadFile(value)
 
 		if err != nil {
+			// a key which is not recognized as such ends up here as path, so
+			// the path is only shown when it does not look like a private key
+			if maybePrivateKey(value) {
+				var pathErr *os.PathError
 
-			// a PathError includes the given path, which is the private
-			// key itself when a malformed key was provided
-			var pathErr *os.PathError
+				if errors.As(err, &pathErr) {
+					err = pathErr.Err
+				}
 
-			if errors.As(err, &pathErr) {
-				err = pathErr.Err
+				return nil, fmt.Errorf("failed to read private key file: %w", err)
 			}
 
-			return nil, fmt.Errorf("failed to read private key file: %w", err)
+			return nil, err
 		}
 
 		block, _ = pem.Decode(out)
 	} else {
-		block, _ = pem.Decode([]byte(strings.TrimSpace(p.PrivateKey)))
+		block, _ = pem.Decode([]byte(value))
 	}
 
 	if block == nil {
