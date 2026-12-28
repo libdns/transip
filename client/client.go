@@ -57,6 +57,20 @@ func (e ErrorResponse) Error() string {
 	return e.Message
 }
 
+// newErrorResponse reads the error message from a failed response and falls
+// back to the HTTP status when the body has no (readable) message.
+func newErrorResponse(response *http.Response) ErrorResponse {
+	var message ErrorResponse
+
+	if err := json.NewDecoder(response.Body).Decode(&message); err != nil || message.Message == "" {
+		message.Message = fmt.Sprintf("unexpected response status: %s", response.Status)
+	}
+
+	message.Code = response.StatusCode
+
+	return message
+}
+
 type Links []*Link
 
 type Link struct {
@@ -141,15 +155,7 @@ func (a *client) fetch(ctx context.Context, path string, method string, body io.
 			}
 		}
 	} else {
-		var message ErrorResponse
-
-		if err := json.NewDecoder(response.Body).Decode(&message); err != nil {
-			return err
-		}
-
-		message.Code = response.StatusCode
-
-		return message
+		return newErrorResponse(response)
 	}
 
 	return nil
