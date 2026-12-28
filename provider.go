@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 
 	"github.com/libdns/libdns"
@@ -85,6 +86,8 @@ type Provider struct {
 }
 
 func (p *Provider) init() {
+	p.PrivateKey = strings.TrimSpace(p.PrivateKey)
+
 	if nil == p.BaseUri {
 		p.BaseUri = DefaultApiBaseUri()
 	}
