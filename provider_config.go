@@ -1,16 +1,17 @@
 package transip
 
 import (
-	"bytes"
 	"crypto/rsa"
 	"crypto/sha1"
 	"crypto/x509"
 	"encoding/hex"
 	"encoding/pem"
+	"errors"
 	"fmt"
 	"net/url"
 	"os"
 	"strconv"
+	"strings"
 
 	"github.com/libdns/transip/client"
 )
@@ -39,16 +40,25 @@ func (p *Provider) GetBaseUri() *url.URL {
 func (p *Provider) GetPrivateKey() (*rsa.PrivateKey, error) {
 	var block *pem.Block
 
-	if false == bytes.HasPrefix([]byte(p.PrivateKey), []byte("-----BEGIN PRIVATE KEY-----")) {
+	if false == strings.Contains(p.PrivateKey, "-----BEGIN") {
 		out, err := os.ReadFile(p.PrivateKey)
 
 		if err != nil {
-			return nil, err
+
+			// a PathError includes the given path, which is the private
+			// key itself when a malformed key was provided
+			var pathErr *os.PathError
+
+			if errors.As(err, &pathErr) {
+				err = pathErr.Err
+			}
+
+			return nil, fmt.Errorf("failed to read private key file: %w", err)
 		}
 
 		block, _ = pem.Decode(out)
 	} else {
-		block, _ = pem.Decode([]byte(p.PrivateKey))
+		block, _ = pem.Decode([]byte(strings.TrimSpace(p.PrivateKey)))
 	}
 
 	if block == nil {
