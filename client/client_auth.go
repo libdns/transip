@@ -9,6 +9,8 @@ import (
 	"crypto/sha512"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
+	"fmt"
 	"io"
 	"net/http"
 )
@@ -38,12 +40,20 @@ func (c *client) Authorize(ctx context.Context, config Config) (string, error) {
 
 	defer resp.Body.Close()
 
+	if resp.StatusCode < http.StatusOK || resp.StatusCode >= http.StatusMultipleChoices {
+		return "", fmt.Errorf("failed to request access token: %w", newErrorResponse(resp))
+	}
+
 	var data struct {
 		Token string `json:"token"`
 	}
 
 	if err := json.NewDecoder(resp.Body).Decode(&data); err != nil {
 		return "", err
+	}
+
+	if data.Token == "" {
+		return "", errors.New("failed to request access token: no token in response")
 	}
 
 	return data.Token, nil
